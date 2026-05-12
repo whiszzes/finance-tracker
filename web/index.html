@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>财记 — 智能理财助手</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+</head>
+<body>
+
+<!-- ═══════════ Toast ═══════════ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ═══════════ Welcome Page ═══════════ -->
+<div class="welcome-page" id="welcomePage">
+  <div class="welcome-inner">
+    <div class="welcome-logo">财</div>
+    <h1 class="welcome-title">财记</h1>
+    <p class="welcome-sub">让每一笔收支都清晰可见</p>
+
+    <div class="welcome-preview">
+      <div class="welcome-preview-header">
+        <span class="welcome-preview-label">本月概览</span>
+        <span style="width:8px;height:8px;border-radius:50%;background:var(--success);display:inline-block"></span>
+      </div>
+      <div class="welcome-preview-grid">
+        <div class="welcome-preview-item"><div class="val" style="color:var(--success)">¥12,430</div><div class="lbl">收入</div></div>
+        <div class="welcome-preview-item"><div class="val" style="color:var(--danger)">¥3,280</div><div class="lbl">支出</div></div>
+        <div class="welcome-preview-item"><div class="val" style="color:var(--primary)">¥9,150</div><div class="lbl">结余</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-3);margin-bottom:4px">
+        <span>预算进度</span><span>68%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill progress-green" style="width:68%"></div></div>
+    </div>
+
+    <div class="welcome-features">
+      <div class="welcome-feature"><div class="welcome-feature-icon">📊</div><h3>收支统计</h3><p>图表一目了然</p></div>
+      <div class="welcome-feature"><div class="welcome-feature-icon">💰</div><h3>预算管理</h3><p>智能防超支</p></div>
+      <div class="welcome-feature"><div class="welcome-feature-icon">📋</div><h3>多账本</h3><p>分类更清晰</p></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px;border-radius:12px;font-size:15px;font-weight:700" onclick="showWelcomeRegister()">✨ 免费开始使用</button>
+      <button class="btn btn-ghost" style="width:100%;justify-content:center;padding:10px;border-radius:10px;font-size:14px" onclick="showWelcomeLogin()">我已拥有账号，去登录 →</button>
+    </div>
+    <p style="font-size:12px;color:var(--text-3);margin-top:14px">无需邮箱，30 秒快速注册</p>
+  </div>
+</div>
+
+<!-- ═══════════ App Container ═══════════ -->
+<div id="appContainer" style="display:none">
+
+  <!-- Sidebar Overlay (mobile) -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <!-- Mobile Navbar -->
+  <nav class="navbar">
+    <button class="navbar-toggle" onclick="toggleSidebar()">☰</button>
+    <span class="navbar-title" id="navbarTitle">仪表盘</span>
+    <button class="navbar-toggle" onclick="toggleTheme()" title="切换主题">🌓</button>
+  </nav>
+
+  <!-- ═══════ Sidebar ═══════ -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo">财</div>
+      <span class="sidebar-brand-text">财记</span>
+    </div>
+
+    <div class="sidebar-book" onclick="toggleBookDropdown()">
+      <span>📖</span>
+      <span class="sidebar-book-name" id="sidebarBookName">默认账本</span>
+      <span style="font-size:9px;opacity:.5;margin-left:auto">▾</span>
+      <div class="book-dropdown" id="bookDropdown">
+        <div class="book-dd-header">切换账本</div>
+        <div id="bookDropdownList"></div>
+        <div class="book-dd-new" onclick="openBookModal()">+ 新建账本</div>
+      </div>
+    </div>
+
+    <div class="sidebar-nav">
+      <a href="#" class="active" data-page="dashboard"><span class="nav-icon">📊</span> 仪表盘</a>
+      <a href="#" data-page="records"><span class="nav-icon">📝</span> 流水记录</a>
+      <a href="#" data-page="statistics"><span class="nav-icon">📈</span> 统计报表</a>
+      <a href="#" data-page="budget"><span class="nav-icon">💰</span> 预算管理</a>
+      <a href="#" data-page="categories"><span class="nav-icon">🏷️</span> 分类管理</a>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="sidebar-avatar" id="sidebarAvatar">U</div>
+      <div class="sidebar-user-info">
+        <div class="sidebar-user-name" id="sidebarUserName">用户</div>
+        <div class="sidebar-user-role">理财小助手</div>
+      </div>
+      <button class="sidebar-logout" onclick="handleLogout()" title="退出登录">🚪</button>
+    </div>
+  </nav>
+
+  <!-- ═══════ Main Content ═══════ -->
+  <main class="main-content" id="mainContent">
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="page active" id="pageDashboard" data-title="仪表盘">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">仪表盘</h1>
+          <div class="month-nav">
+            <button class="btn btn-sm btn-ghost" onclick="changeDashMonth(-1)">◀</button>
+            <span class="month-nav-label" id="dashMonth"></span>
+            <button class="btn btn-sm btn-ghost" onclick="changeDashMonth(1)">▶</button>
+          </div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-ghost btn-sm" onclick="toggleTheme()">🌓</button>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="card-grid card-grid-4" style="margin-bottom:24px">
+        <div class="card">
+          <div class="flex items-center gap-3 mb-2">
+            <div class="stat-icon income">📈</div>
+            <div>
+              <div class="stat-label">本月收入</div>
+              <div class="stat-value income" id="dashIncome">¥0.00</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="flex items-center gap-3 mb-2">
+            <div class="stat-icon expense">📉</div>
+            <div>
+              <div class="stat-label">本月支出</div>
+              <div class="stat-value expense" id="dashExpense">¥0.00</div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="background:linear-gradient(135deg,var(--primary-light),var(--primary-bg));border-color:rgba(37,99,235,.15);position:relative;overflow:hidden">
+          <div style="position:absolute;top:-20px;right:-20px;width:90px;height:90px;border-radius:50%;background:rgba(37,99,235,.06)"></div>
+          <div class="flex items-center gap-3" style="position:relative;z-index:1">
+            <div class="stat-icon balance" style="width:40px;height:40px;border-radius:10px;font-size:16px">⚖️</div>
+            <div>
+              <div class="stat-label" style="font-size:13px;font-weight:600">本月结余</div>
+              <div style="font-size:28px;font-weight:700;letter-spacing:-.5px" id="dashBalance">¥0.00</div>
+            </div>
+          </div>
+        </div>
+        <div class="card" id="dashBudgetCard">
+          <div class="flex items-center gap-3 mb-2">
+            <div class="stat-icon" style="background:var(--warning-light);color:var(--warning)">💰</div>
+            <div>
+              <div class="stat-label">预算进度</div>
+              <div class="stat-value" id="dashBudgetText" style="font-size:17px;font-weight:700">¥0.00</div>
+            </div>
+          </div>
+          <div class="progress-bar" style="height:6px">
+            <div class="progress-fill progress-green" id="dashBudgetBar" style="width:0%"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:5px;font-size:11px;color:var(--text-3)">
+            <span id="dashBudgetPct">0%</span>
+            <span id="dashBudgetRemain">剩余 ¥0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Cats -->
+      <div class="section-title">⚡ 快速记账</div>
+      <div class="quick-cats-grid" id="quickCatsGrid"></div>
+
+      <!-- Charts Row -->
+      <div class="card-grid card-grid-3" style="margin-bottom:24px">
+        <div class="card"><div class="card-title mb-3" style="font-size:14px">支出分类</div><div style="max-height:180px"><canvas id="expenseChart" height="160"></canvas></div></div>
+        <div class="card"><div class="card-title mb-3" style="font-size:14px">收入分类</div><div style="max-height:180px"><canvas id="incomeChart" height="160"></canvas></div></div>
+        <div class="card"><div class="card-title mb-3" style="font-size:14px">每日支出趋势</div><div style="max-height:180px"><canvas id="dailyTrendChart" height="160"></canvas></div></div>
+      </div>
+
+      <!-- Bottom Row -->
+      <div class="card-grid card-grid-2-1">
+        <div class="card">
+          <div class="card-header"><span class="card-title">最近记录</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th style="width:36px"></th><th>分类</th><th style="text-align:right">金额</th></tr></thead>
+              <tbody id="dashRecords"></tbody>
+            </table>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card" id="dashCompareCard">
+            <div class="card-title mb-3" style="font-size:14px">环比上月</div>
+            <div id="dashCompareBody">
+              <div class="compare-row"><span class="compare-label">收入</span><div class="flex items-center gap-2"><span style="font-size:13px;font-weight:600" id="dashCmpIncome">--</span><span id="dashCmpIncomePct"></span></div></div>
+              <div class="compare-row"><span class="compare-label">支出</span><div class="flex items-center gap-2"><span style="font-size:13px;font-weight:600" id="dashCmpExpense">--</span><span id="dashCmpExpensePct"></span></div></div>
+              <div style="font-size:11px;color:var(--text-3);text-align:right;margin-top:4px" id="dashCmpMonth"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title mb-3" style="font-size:14px">支出 TOP 5</div>
+            <div id="dashTopExpenses" style="font-size:13px;color:var(--text-3)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ RECORDS ═══ -->
+    <div class="page" id="pageRecords" data-title="流水记录">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">流水记录</h1>
+          <p class="page-subtitle">查看和管理所有收支明细</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-primary" onclick="openAddRecord()">＋ 添加记录</button>
+          <button class="btn btn-ghost btn-sm" onclick="exportCSV()" title="导出CSV" style="font-size:18px;padding:6px 10px">📥</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="month-nav">
+          <button class="btn btn-sm btn-ghost" onclick="changeRecMonth(-1)">◀</button>
+          <span class="month-nav-label" id="recMonthLabel"></span>
+          <button class="btn btn-sm btn-ghost" onclick="changeRecMonth(1)">▶</button>
+        </div>
+        <select class="form-select" id="recType" onchange="currentPage=1;loadRecords()" style="width:auto;padding:6px 10px;font-size:12px">
+          <option value="0">全部类型</option>
+          <option value="1">收入</option>
+          <option value="2">支出</option>
+        </select>
+      </div>
+
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="table-wrap" style="border:none">
+          <table>
+            <thead><tr><th style="width:36px"></th><th>分类</th><th style="text-align:right">金额</th></tr></thead>
+            <tbody id="recTbody"></tbody>
+          </table>
+        </div>
+        <div id="recEmpty" class="empty-state" style="display:none">
+          <div class="empty-state-icon">📭</div>
+          <p>还没有记录，点击右上角添加第一笔吧！</p>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;font-size:12px;color:var(--text-3);border-top:1px solid var(--border)">
+          <span id="recInfo"></span>
+          <div class="flex items-center gap-2">
+            <button class="btn btn-sm btn-ghost" id="recPrev" onclick="changePage(-1)">◀ 上一页</button>
+            <span id="recPage" style="padding:2px 8px;font-size:12px;font-weight:500"></span>
+            <button class="btn btn-sm btn-ghost" id="recNext" onclick="changePage(1)">下一页 ▶</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ STATISTICS ═══ -->
+    <div class="page" id="pageStatistics" data-title="统计报表">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">统计报表</h1>
+          <p class="page-subtitle">数据分析与可视化</p>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <select class="form-select" id="statType" onchange="switchStatView()" style="width:auto;padding:6px 10px;font-size:12px">
+          <option value="month">月度统计</option>
+          <option value="year">年度统计</option>
+          <option value="compare">对比分析</option>
+        </select>
+        <div class="month-nav" id="statMonthNav">
+          <button class="btn btn-sm btn-ghost" onclick="changeStatMonth(-1)">◀</button>
+          <span class="month-nav-label" id="statMonthLabel"></span>
+          <button class="btn btn-sm btn-ghost" onclick="changeStatMonth(1)">▶</button>
+        </div>
+        <div class="month-nav" id="statYearNav" style="display:none">
+          <button class="btn btn-sm btn-ghost" onclick="changeStatYear(-1)">◀</button>
+          <span class="month-nav-label" id="statYearLabel"></span>
+          <button class="btn btn-sm btn-ghost" onclick="changeStatYear(1)">▶</button>
+        </div>
+      </div>
+
+      <div class="card-grid card-grid-3" style="margin-bottom:24px">
+        <div class="card"><div class="stat-label">📈 总收入</div><div class="stat-value income" id="statIncome">¥0.00</div></div>
+        <div class="card"><div class="stat-label">📉 总支出</div><div class="stat-value expense" id="statExpense">¥0.00</div></div>
+        <div class="card"><div class="stat-label">⚖️ 结余</div><div class="stat-value" id="statBalance" style="color:var(--primary)">¥0.00</div></div>
+      </div>
+
+      <!-- Compare Controls -->
+      <div class="card" id="compareControls" style="display:none;margin-bottom:16px">
+        <div class="card-title mb-3">对比分析</div>
+        <div class="flex flex-wrap gap-3 items-end">
+          <div><label class="form-label">月份 1</label><input type="month" class="form-input" id="cmpMonth1" style="width:150px"></div>
+          <div><label class="form-label">月份 2</label><input type="month" class="form-input" id="cmpMonth2" style="width:150px"></div>
+          <button class="btn btn-primary btn-sm" onclick="loadMonthCompare()">月对比</button>
+          <div><label class="form-label">年份 1</label><input type="number" class="form-input" id="cmpYear1" style="width:90px" placeholder="2025"></div>
+          <div><label class="form-label">年份 2</label><input type="number" class="form-input" id="cmpYear2" style="width:90px" placeholder="2024"></div>
+          <button class="btn btn-primary btn-sm" onclick="loadYearCompare()">年对比</button>
+        </div>
+      </div>
+
+      <!-- Compare Result -->
+      <div class="card" id="compareResult" style="display:none;margin-bottom:16px"></div>
+
+      <!-- Month Charts -->
+      <div id="monthCharts">
+        <div class="card-grid card-grid-2" style="margin-bottom:16px">
+          <div class="card"><div class="card-title mb-3" style="font-size:14px">支出分类</div><div class="chart-wrap"><canvas id="statExpenseChart"></canvas></div></div>
+          <div class="card"><div class="card-title mb-3" style="font-size:14px">收入分类</div><div class="chart-wrap"><canvas id="statIncomeChart"></canvas></div></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title mb-3" style="font-size:14px">每日支出趋势</div>
+          <div class="chart-wrap-sm"><canvas id="dailyChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Year Chart -->
+      <div class="card" id="yearlyChartWrap" style="display:none">
+        <div class="card-title mb-3" style="font-size:14px">月度支出趋势</div>
+        <div class="chart-wrap-sm"><canvas id="yearlyChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ═══ BUDGET ═══ -->
+    <div class="page" id="pageBudget" data-title="预算管理">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">预算管理</h1>
+          <p class="page-subtitle">设定预算，掌控开支</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-primary" onclick="openAddBudget()">＋ 设置预算</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="month-nav" id="budgetMonthNav">
+          <button class="btn btn-sm btn-ghost" onclick="changeBudgetMonth(-1)">◀</button>
+          <span class="month-nav-label" id="budgetMonthLabel"></span>
+          <button class="btn btn-sm btn-ghost" onclick="changeBudgetMonth(1)">▶</button>
+        </div>
+        <div class="month-nav" id="budgetYearNav" style="display:none">
+          <button class="btn btn-sm btn-ghost" onclick="changeBudgetYear(-1)">◀</button>
+          <span class="month-nav-label" id="budgetYearLabel"></span>
+          <button class="btn btn-sm btn-ghost" onclick="changeBudgetYear(1)">▶</button>
+        </div>
+      </div>
+
+      <div class="budget-tabs">
+        <div class="budget-tab active" data-tab="month" onclick="switchBudgetTab('month')">月度预算</div>
+        <div class="budget-tab" data-tab="year" onclick="switchBudgetTab('year')">年度预算</div>
+      </div>
+
+      <!-- Budget Summary -->
+      <div class="card budget-summary-bar" id="budgetSummaryCard" style="display:none;padding:16px 20px">
+        <div class="budget-summary" id="budgetSummary"></div>
+        <div>
+          <div class="budget-summary-stats"><span id="budgetSummarySpentLabel">已支出</span><span id="budgetSummaryPct">0%</span></div>
+          <div class="progress-bar" style="height:8px;border-radius:4px"><div class="progress-fill progress-green" id="budgetSummaryBar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="card budget-content" style="padding:20px">
+        <div id="budgetMonthSection">
+          <div class="card-grid card-grid-3" id="budgetCards"></div>
+        </div>
+        <div id="budgetYearSection" style="display:none">
+          <div class="card-grid card-grid-3" id="yearBudgetCards"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ CATEGORIES ═══ -->
+    <div class="page" id="pageCategories" data-title="分类管理">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">分类管理</h1>
+          <p class="page-subtitle">管理收支分类标签</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-primary" onclick="openAddCategory()">＋ 添加分类</button>
+        </div>
+      </div>
+
+      <div class="card-grid card-grid-2">
+        <div class="card">
+          <div class="card-title mb-3" style="display:flex;align-items:center;gap:8px">
+            <span class="badge badge-income" style="font-size:11px">📈 收入分类</span>
+          </div>
+          <div id="catIncomeList"></div>
+        </div>
+        <div class="card">
+          <div class="card-title mb-3" style="display:flex;align-items:center;gap:8px">
+            <span class="badge badge-expense" style="font-size:11px">📉 支出分类</span>
+          </div>
+          <div id="catExpenseList"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FAB -->
+  <button class="fab" id="fabBtn" onclick="openQuickAdd()">＋</button>
+
+</div> <!-- /appContainer -->
+
+<!-- ═══════════ MODALS ═══════════ -->
+
+<!-- Record Modal -->
+<div class="modal-overlay" id="recordModal">
+  <div class="modal">
+    <h3 class="modal-title" id="recordModalTitle">添加记录</h3>
+    <input type="hidden" id="recEditId">
+    <div class="form-group">
+      <label class="form-label">类型</label>
+      <select class="form-select" id="recFormType" onchange="updateCategorySelect()">
+        <option value="2">支出</option>
+        <option value="1">收入</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">分类</label>
+      <select class="form-select" id="recFormCategory"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">金额</label>
+      <input class="form-input" type="number" step="0.01" min="0.01" id="recFormAmount" placeholder="0.00">
+    </div>
+    <div class="form-group">
+      <label class="form-label">日期</label>
+      <input class="form-input" type="datetime-local" id="recFormTime">
+    </div>
+    <div class="form-group">
+      <label class="form-label">支付方式</label>
+      <select class="form-select" id="recFormPayway">
+        <option value="">无</option>
+        <option>现金</option>
+        <option>微信</option>
+        <option>支付宝</option>
+        <option>银行卡</option>
+        <option>信用卡</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">备注</label>
+      <textarea class="form-textarea" id="recFormRemark" rows="2" placeholder="可选"></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('recordModal')">取消</button>
+      <button class="btn btn-primary" onclick="submitRecord()">✓ 保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Add Modal -->
+<div class="modal-overlay" id="quickAddModal">
+  <div class="modal" style="max-width:400px;padding:22px 24px 18px">
+    <h3 class="modal-title" style="font-size:16px;margin-bottom:14px">记一笔</h3>
+    <input type="hidden" id="qaCatId">
+
+    <div class="qa-type-toggle">
+      <button class="qa-type-btn active" data-type="2" onclick="qaSetType(2)">支出</button>
+      <button class="qa-type-btn" data-type="1" onclick="qaSetType(1)">收入</button>
+    </div>
+
+    <div class="qa-amount-wrap">
+      <span class="qa-currency">¥</span>
+      <input type="number" id="qaAmount" step="0.01" min="0.01" placeholder="0.00" autofocus>
+    </div>
+
+    <div class="qa-presets">
+      <button class="qa-preset-btn" onclick="qaFillAmount(10)">10</button>
+      <button class="qa-preset-btn" onclick="qaFillAmount(20)">20</button>
+      <button class="qa-preset-btn" onclick="qaFillAmount(50)">50</button>
+      <button class="qa-preset-btn" onclick="qaFillAmount(100)">100</button>
+      <button class="qa-preset-btn" onclick="qaFillAmount(200)">200</button>
+      <button class="qa-preset-btn" onclick="qaFillAmount(500)">500</button>
+    </div>
+
+    <div style="font-size:11px;color:var(--text-3);margin-bottom:6px">选择分类</div>
+    <div class="qa-cats-grid" id="qaCatsGrid"></div>
+
+    <div style="margin-bottom:12px">
+      <input class="form-input" id="qaRemark" placeholder="备注（可选）" maxlength="50" style="padding:8px 12px">
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('quickAddModal')">取消</button>
+      <button class="btn btn-primary" onclick="submitQuickAdd()">✓ 保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Budget Modal -->
+<div class="modal-overlay" id="budgetModal">
+  <div class="modal">
+    <h3 class="modal-title" id="budgetModalTitle">设置预算</h3>
+    <div class="form-group">
+      <label class="form-label" id="budgetFormPeriodLabel">月份</label>
+      <input class="form-input" type="month" id="budgetFormMonth">
+    </div>
+    <div class="form-group">
+      <label class="form-label">分类（留空=总预算）</label>
+      <select class="form-select" id="budgetFormCategory"><option value="0">全部</option></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">预算金额</label>
+      <input class="form-input" type="number" step="0.01" min="0" id="budgetFormAmount" placeholder="0.00">
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('budgetModal')">取消</button>
+      <button class="btn btn-primary" onclick="submitBudget()">✓ 保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Category Modal -->
+<div class="modal-overlay" id="categoryModal">
+  <div class="modal">
+    <h3 class="modal-title">添加分类</h3>
+    <div class="form-group">
+      <label class="form-label">类型</label>
+      <select class="form-select" id="catFormType"><option value="2">支出</option><option value="1">收入</option></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">名称</label>
+      <input class="form-input" type="text" id="catFormName" maxlength="20" placeholder="分类名称">
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('categoryModal')">取消</button>
+      <button class="btn btn-primary" onclick="submitCategory()">✓ 保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rename Category Modal -->
+<div class="modal-overlay" id="renameCatModal">
+  <div class="modal">
+    <h3 class="modal-title">重命名分类</h3>
+    <input type="hidden" id="renameCatId">
+    <div class="form-group">
+      <label class="form-label">新名称</label>
+      <input class="form-input" type="text" id="renameCatName" maxlength="20" placeholder="分类名称">
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('renameCatModal')">取消</button>
+      <button class="btn btn-primary" onclick="submitRenameCategory()">✓ 保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Book Modal -->
+<div class="modal-overlay" id="bookModal">
+  <div class="modal">
+    <h3 class="modal-title">账本管理</h3>
+    <div id="bookList" class="mb-4"></div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
+    <div class="flex gap-2">
+      <input type="text" class="form-input" id="bookNewName" placeholder="新账本名称" maxlength="30">
+      <button class="btn btn-primary btn-sm" onclick="createBook()">创建</button>
+    </div>
+    <div class="flex justify-end mt-4">
+      <button class="btn btn-ghost" onclick="closeModal('bookModal')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal" style="max-width:360px;text-align:center;padding:28px 24px 20px">
+    <div style="font-size:36px;margin-bottom:10px;color:var(--warning)">⚠️</div>
+    <div class="modal-title" id="confirmTitle" style="font-size:15px;margin-bottom:18px;line-height:1.5">确认操作？</div>
+    <div class="flex gap-3 justify-center">
+      <button class="btn btn-ghost" id="confirmCancelBtn" style="min-width:80px">取消</button>
+      <button class="btn btn-danger" id="confirmOkBtn" style="min-width:80px">✓ 确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- Auth Modal -->
+<div class="modal-overlay" id="authModal" style="background:rgba(0,0,0,.6);backdrop-filter:blur(12px)">
+  <div class="modal auth-modal">
+    <div style="text-align:center;margin-bottom:12px">
+      <div style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#7c3aed);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:18px;color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(37,99,235,.3)">财</div>
+      <h2 style="font-size:16px;font-weight:700" id="authModalTitle">欢迎回来</h2>
+      <p style="font-size:12px;color:var(--text-3);margin-top:2px" id="authModalSub">登录以继续使用财记</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="authTabLogin" onclick="showLoginMode()">登录</button>
+      <button class="auth-tab" id="authTabRegister" onclick="showRegisterMode()">注册</button>
+    </div>
+
+    <div>
+      <div class="form-group" style="margin-bottom:8px">
+        <input class="form-input" id="authUsername" type="text" placeholder="用户名" maxlength="30" autocomplete="username" style="font-size:13px;padding:8px 12px">
+      </div>
+      <div class="form-group" style="margin-bottom:8px">
+        <input class="form-input" id="authPassword" type="password" placeholder="密码" autocomplete="current-password" style="font-size:13px;padding:8px 12px">
+      </div>
+
+      <div id="authLoginMode">
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:8px;font-size:13px;border-radius:6px;margin-top:4px" onclick="handleLogin()">登录</button>
+      </div>
+      <div id="authRegisterMode" style="display:none">
+        <button class="btn btn-success" style="width:100%;justify-content:center;padding:8px;font-size:13px;border-radius:6px;margin-top:4px" onclick="handleRegister()">注册</button>
+      </div>
+      <div class="auth-error" id="authError"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ JavaScript ═══════════ -->
+<script src="app.js"></script>
+
+</body>
+</html>

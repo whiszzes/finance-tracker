@@ -1,0 +1,15 @@
+# 编译产物
+*.o
+*.exe
+
+# 数据库（运行时生成，不含示范数据）
+account.db
+
+# 编辑器/系统
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
